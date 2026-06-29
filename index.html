@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pitchloop — Turn raw input into decks that close deals</title>
+<meta name="description" content="Pitchloop turns notes, documents, and briefs into a persuasive deck, shares it as one tracked link, shows slide-by-slide engagement, and tells you how to follow up.">
+
+<!-- branded favicon (inline SVG — the loop mark on the brand red) -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='7' fill='%23e5484d'/%3E%3Cpath d='M18.4 9.2A5.4 5.4 0 1 0 19.4 13' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3Cpath d='M18.9 6.3v3.1h-3.1' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+<!-- social sharing -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pitchloop.app/">
+<meta property="og:title" content="Pitchloop — Turn raw input into decks that close deals">
+<meta property="og:description" content="Drop in your notes. Pitchloop drafts a persuasive deck, tracks who read it slide by slide, and tells you how to follow up.">
+<!-- Add a 1200×630 PNG at this path for rich link previews -->
+<meta property="og:image" content="https://pitchloop.app/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pitchloop — Turn raw input into decks that close deals">
+<meta name="twitter:description" content="Drop in your notes. Pitchloop drafts a persuasive deck, tracks who read it slide by slide, and tells you how to follow up.">
+<meta name="twitter:image" content="https://pitchloop.app/og-image.png">
+<meta name="theme-color" content="#e5484d">
+
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist-mono@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+
+<!-- Enable entrance motion only when the user hasn't asked to reduce it.
+     Without this class, all content is visible by default (no JS / reduced motion). -->
+<script>if(!window.matchMedia||!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('js')}</script>
+
+<style>
+  :root{
+    --font-sans:'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-mono:'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+    --bg:#f4f5f7;
+    --surface:#ffffff;
+    --surface-2:#fafafb;
+    --ink:#16181c;
+    --ink-soft:#565c64;
+    --ink-faint:#6b727a;
+    --line:color-mix(in srgb, #16181c 10%, transparent);
+    --line-soft:color-mix(in srgb, #16181c 6%, transparent);
+
+    --brand:#e5484d;
+    --brand-strong:#c83a3f;
+    --brand-ink:#b42f33;            /* darker red for small text — passes AA */
+    --brand-soft:color-mix(in srgb, var(--brand) 10%, transparent);
+    --brand-softer:color-mix(in srgb, var(--brand) 6%, transparent);
+    --brand-line:color-mix(in srgb, var(--brand) 22%, transparent);
+    --brand-glow:color-mix(in srgb, var(--brand) 32%, transparent);
+
+    /* blueprint grid lines on section backgrounds (deliberate brand texture) */
+    --bp-line:color-mix(in srgb, var(--brand) 11%, transparent);
+    --pulse:color-mix(in srgb, var(--brand) 46%, transparent);  /* travelling pulse on the grid */
+
+    /* engagement / analytics viz stays in the red family */
+    --heat:#e5484d;
+    --heat-2:#c83a3f;
+
+    --ease:cubic-bezier(.16,1,.3,1);
+    --maxw:1180px;
+    --radius:14px;
+  }
+
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-padding-top:92px;scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font-sans);
+    font-size:17px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,h4,p{margin:0}
+  a{color:inherit}
+  ::selection{background:var(--brand-soft)}
+  img,svg{display:block}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
+
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 32px}
+  .section{padding:clamp(74px,8vw,124px) 0}
+  .eyebrow{font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--brand-ink);text-transform:uppercase}
+  .mono{font-family:var(--font-mono)}
+  .muted{color:var(--ink-soft)}
+  .faint{color:var(--ink-faint)}
+
+  h1{font-size:clamp(2.55rem,1.6rem + 4vw,4.25rem);line-height:1.02;letter-spacing:-0.032em;font-weight:600;text-wrap:balance}
+  h2{font-size:clamp(1.9rem,1.4rem + 2.4vw,2.85rem);line-height:1.06;letter-spacing:-0.026em;font-weight:600;text-wrap:balance}
+  h3{font-size:1.22rem;line-height:1.25;letter-spacing:-0.014em;font-weight:600}
+  .lede{font-size:clamp(1.05rem,1rem + .4vw,1.22rem);line-height:1.6;color:var(--ink-soft);max-width:60ch}
+  .kicker-head{max-width:44ch}
+
+  /* ---------- buttons ---------- */
+  .btn{display:inline-flex;align-items:center;gap:8px;border-radius:11px;font-family:var(--font-sans);
+    font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;border:1px solid transparent;
+    padding:13px 20px;transition:background .16s var(--ease),border-color .16s var(--ease),box-shadow .16s var(--ease),transform .16s var(--ease)}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 14px 30px -14px var(--brand-glow)}
+  .btn-primary:hover{background:var(--brand-strong);box-shadow:0 18px 38px -14px var(--brand-glow)}
+  .btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
+  .btn-secondary:hover{border-color:var(--ink-faint)}
+  .btn-lg{padding:15px 24px;font-size:15.5px}
+  .btn-sm{padding:9px 14px;font-size:13.5px;border-radius:9px}
+  .arrow{transition:transform .2s var(--ease)}
+  .btn:hover .arrow{transform:translateX(3px)}
+
+  /* ---------- nav (floating pill — Attio/Stack/Peec/Firecrawl pattern) ---------- */
+  header.nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:14px 18px;pointer-events:none}
+  .nav-row{pointer-events:auto;max-width:1120px;margin:0 auto;display:grid;
+    grid-template-columns:1fr auto 1fr;align-items:center;gap:18px;
+    padding:8px 8px 8px 18px;
+    background:color-mix(in srgb, var(--surface) 80%, transparent);
+    -webkit-backdrop-filter:saturate(150%) blur(14px);backdrop-filter:saturate(150%) blur(14px);
+    border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 1px 2px rgba(20,22,26,.04);
+    transition:box-shadow .26s var(--ease),border-color .26s var(--ease),background .26s var(--ease)}
+  header.nav.scrolled .nav-row{background:color-mix(in srgb, var(--surface) 92%, transparent);
+    border-color:color-mix(in srgb,#16181c 13%,transparent);
+    box-shadow:0 16px 38px -24px rgba(20,22,26,.34),0 2px 6px -3px rgba(20,22,26,.08)}
+  .brand{justify-self:start;display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;letter-spacing:-0.02em;text-decoration:none;color:var(--ink)}
+  .nav-links{justify-self:center;display:flex;align-items:center;gap:2px;font-size:14.5px;color:var(--ink-soft)}
+  .nav-links a{text-decoration:none;padding:8px 13px;border-radius:10px;transition:color .15s var(--ease),background .15s var(--ease)}
+  .nav-links a:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .nav-links a.active{color:var(--brand-ink);background:var(--brand-soft)}
+  .nav-cta{justify-self:end;display:flex;align-items:center;gap:6px}
+  .nav-signin{font-size:14.5px;color:var(--ink-soft);text-decoration:none;padding:8px 13px;border-radius:10px;transition:color .15s var(--ease),background .15s var(--ease)}
+  .nav-signin:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .menu-btn{display:none}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;overflow:hidden}
+  /* blueprint grid: GPU-cheap diagonal drift — transform on an oversized inner layer,
+     so the compositor handles it (no per-frame repaint). Mask stays on the static parent. */
+  .hero-fx{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+    -webkit-mask-image:linear-gradient(180deg,#000,#000 72%,transparent);
+    mask-image:linear-gradient(180deg,#000,#000 72%,transparent)}
+  .hero-fx::before{content:"";position:absolute;inset:-80px;
+    background-image:
+      linear-gradient(var(--bp-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bp-line) 1px, transparent 1px);
+    background-size:34px 34px;
+    will-change:transform;
+    animation:gridDrift 28s linear infinite}
+  /* translates exactly whole tiles (34px x, 68px y) so the loop is seamless */
+  @keyframes gridDrift{
+    from{transform:translate3d(0,0,0)}
+    to{transform:translate3d(34px,68px,0)}}
+
+  /* reusable blueprint texture for sections (masked, faint) */
+  .bp{position:relative}
+  .bp::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(var(--bp-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bp-line) 1px, transparent 1px);
+    background-size:34px 34px;
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000 16%,#000 84%,transparent);
+    mask-image:linear-gradient(180deg,transparent,#000 16%,#000 84%,transparent)}
+  .bp > .wrap{position:relative;z-index:1}
+
+  /* travelling pulses: bright comets that flow along the grid lines (like data/current).
+     2px-thin lines sit on real grid rows/cols (multiples of 34px); each layer scrolls
+     exactly one tile per loop, so the stream is seamless. Different tile widths = different
+     speeds. The leading (right/down) edge is the bright head; a soft tail trails behind. */
+  .bp::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    background-image:
+      linear-gradient(90deg, transparent 0 80%, var(--pulse) 94%, transparent 100%),
+      linear-gradient(90deg, transparent 0 80%, var(--pulse) 94%, transparent 100%),
+      linear-gradient(180deg, transparent 0 80%, var(--pulse) 94%, transparent 100%);
+    background-repeat:repeat-x, repeat-x, repeat-y;
+    background-size:440px 2px, 560px 2px, 2px 380px;
+    background-position:0 102px, 220px 238px, 238px 0;
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000 16%,#000 84%,transparent);
+    mask-image:linear-gradient(180deg,transparent,#000 16%,#000 84%,transparent);
+    animation:gridPulse 7.5s linear infinite}
+  @keyframes gridPulse{
+    to{background-position:440px 102px, 780px 238px, 238px 380px}}
+  .hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);
+    gap:clamp(36px,5vw,64px);align-items:center;padding:clamp(54px,7vw,92px) 0 clamp(64px,8vw,104px)}
+  .hero-grid>*{min-width:0}
+  .badge{display:inline-flex;align-items:center;gap:9px;font-family:var(--font-mono);font-size:11.5px;
+    font-weight:600;letter-spacing:.02em;color:var(--brand-ink);background:var(--surface);
+    border:1px solid var(--line);padding:7px 13px;border-radius:999px;
+    box-shadow:0 8px 22px -12px rgba(20,22,26,.32),0 2px 5px -3px rgba(20,22,26,.14)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 0 var(--brand-glow);animation:pulse 1.8s var(--ease) infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 var(--brand-glow)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .hero h1{margin-top:22px}
+  .hero h1 .accent{color:var(--brand)}
+  .hero .lede{margin-top:22px}
+  .hero-meta{font-family:var(--font-mono);font-size:12.5px;color:var(--ink-faint);margin-top:18px}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+  .hero-ticks{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:24px;font-family:var(--font-mono);font-size:12px;color:var(--ink-faint)}
+  .hero-ticks span{display:inline-flex;align-items:center;gap:6px}
+  .tick{color:var(--brand)}
+
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .c-hint{font-family:var(--font-mono);font-size:11px;color:var(--ink-faint)}
+
+  /* ---------- product mock (shared) ---------- */
+  .mock{background:var(--surface);border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 44px 90px -50px rgba(20,22,26,.42), 0 6px 18px -10px rgba(20,22,26,.12);overflow:hidden}
+  .chrome{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--line-soft);background:var(--surface-2)}
+  .chrome i{width:10px;height:10px;border-radius:50%;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+  .url{margin-left:8px;flex:1;font-family:var(--font-mono);font-size:11px;color:var(--ink-faint);
+    background:color-mix(in srgb,var(--ink) 4%,transparent);border-radius:6px;padding:5px 11px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* hero deck mock */
+  .deck-wrap{position:relative;min-width:0}
+  .deck-body{display:flex;min-height:250px}
+  .deck-rail{width:78px;border-right:1px solid var(--line-soft);padding:11px 9px;display:flex;flex-direction:column;gap:8px;background:var(--surface-2)}
+  .thumb{height:40px;border-radius:6px;background:#fff;border:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:3px}
+  .thumb.active{border:1.5px solid var(--brand);box-shadow:0 2px 8px -4px var(--brand-glow)}
+  .tl{height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 16%,transparent)}
+  .tl.s{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+  .tl.b{background:var(--brand)}
+  .deck-main{flex:1;padding:20px 22px;display:flex;flex-direction:column;gap:11px;min-width:0}
+  .slide-tag{font-family:var(--font-mono);font-size:10.5px;font-weight:600;letter-spacing:.12em;color:var(--brand-ink)}
+  .slide-cover{height:88px;border-radius:8px;border:1px solid var(--line);
+    background:linear-gradient(135deg,var(--brand-softer),transparent),repeating-linear-gradient(135deg,var(--surface-2),var(--surface-2) 9px,color-mix(in srgb,var(--ink) 4%,transparent) 9px,color-mix(in srgb,var(--ink) 4%,transparent) 18px);
+    display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:10.5px;color:var(--ink-faint)}
+  .slide-title{font-size:21px;font-weight:600;letter-spacing:-0.02em}
+  .slide-line{height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+
+  .engage{position:absolute;right:-10px;bottom:-30px;width:258px;background:var(--surface);
+    border:1px solid var(--line);border-radius:14px;padding:15px 16px;
+    box-shadow:0 34px 64px -28px rgba(20,22,26,.34)}
+  .engage-head{display:flex;align-items:center;justify-content:space-between}
+  .live{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:10px;
+    letter-spacing:.08em;text-transform:uppercase;color:var(--heat-2)}
+  .live i{width:6px;height:6px;border-radius:50%;background:var(--heat);animation:blink 1.4s var(--ease) infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+  .engage-num{display:flex;align-items:flex-end;gap:8px;margin-top:12px}
+  .engage-num b{font-family:var(--font-mono);font-size:29px;font-weight:600;letter-spacing:-0.02em;line-height:1}
+  .engage-num span{font-size:12px;color:var(--ink-faint);padding-bottom:2px}
+  .progress{height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 8%,transparent);margin-top:6px;overflow:hidden}
+  .progress>i{display:block;height:100%;border-radius:3px;background:var(--brand);width:0;transition:width 1.1s var(--ease)}
+  .heatbars{display:flex;align-items:flex-end;gap:4px;height:40px;margin-top:6px}
+  .heatbars>i{flex:1;border-radius:2px 2px 0 0;background:linear-gradient(var(--heat-2),var(--heat));height:0;transition:height .9s var(--ease)}
+
+  /* ---------- hero: centered, input-led composer ---------- */
+  .hero .vhero{position:relative;z-index:1;max-width:760px;margin:0 auto;text-align:center;
+    padding:clamp(104px,9vw,128px) 0 clamp(64px,7vw,104px);
+    display:flex;flex-direction:column;align-items:center;gap:15px}
+  .hero .vhero h1{margin:0}
+  .hero .vhero .badge{margin:0}
+  .hero .vhero .lede{margin:0 auto;max-width:58ch}
+  .composer{width:100%;max-width:600px;margin:6px auto 0;text-align:left;
+    background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:15px 15px 13px;
+    box-shadow:0 32px 64px -36px rgba(229,72,77,.29),0 2px 7px -4px rgba(20,22,26,.12);
+    transition:border-color .18s var(--ease),box-shadow .18s var(--ease)}
+  .composer:focus-within{border-color:color-mix(in srgb,var(--brand) 49%,var(--line))}
+  .composer-input{display:block;width:100%;border:0;resize:none;background:transparent;
+    font-family:var(--font-sans);font-size:16px;line-height:1.55;color:var(--ink);padding:4px 6px 2px}
+  .composer-input::placeholder{color:var(--ink-faint)}
+  .composer-input:focus{outline:none}
+  .composer-foot{display:flex;align-items:center;justify-content:flex-end;gap:14px;
+    margin-top:10px;padding-top:11px;border-top:1px solid var(--line-soft)}
+  .composer-hint{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-faint)}
+  .hero .vticks{justify-content:center;margin:0}
+  @media (max-width:560px){
+    .composer-foot{flex-direction:column;align-items:stretch;gap:10px}
+    .composer-foot .btn{justify-content:center}
+  }
+
+  /* ---------- why pitchloop (heading + 2x2 value grid) ---------- */
+  .why{margin-top:8px}
+  .why-copy{max-width:60ch}
+  .why-grid{margin-top:clamp(34px,4vw,52px);display:grid;grid-template-columns:1fr 1fr;gap:1px;
+    background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+    box-shadow:0 30px 70px -56px rgba(22,24,28,.40)}
+  .why-item{background:var(--surface);padding:clamp(22px,2.8vw,36px)}
+  .why-mark{width:40px;height:40px;border-radius:11px;background:var(--brand);color:#fff;
+    display:flex;align-items:center;justify-content:center;margin-bottom:clamp(15px,1.8vw,22px)}
+  .why-mark svg{width:20px;height:20px}
+  .why-item b{display:block;font-size:clamp(1.0625rem,1rem + .25vw,1.15rem);font-weight:600;letter-spacing:-0.015em;color:var(--ink)}
+  .why-item p{margin:9px 0 0;font-size:14.5px;line-height:1.6;color:var(--ink-soft);max-width:42ch}
+  @media (max-width:680px){.why-grid{grid-template-columns:1fr}}
+
+  /* ---------- shared engagement bars ---------- */
+  .vbars{display:flex;align-items:flex-end;gap:4px;height:34px}
+  .vbars>i{flex:1;border-radius:2px 2px 0 0;background:linear-gradient(var(--heat-2),var(--heat))}
+
+  /* ---------- payoff (main benefit — wide engagement dashboard) ---------- */
+  .payoff{margin-top:8px}
+  .payoff-copy{max-width:60ch}
+  .payoff-copy .lede{margin-top:16px}
+
+  /* wide product panel */
+  .pdash{margin-top:clamp(34px,4vw,52px);background:var(--surface);border:1px solid var(--line);
+    border-radius:18px;overflow:hidden;box-shadow:0 50px 100px -56px rgba(20,22,26,.45)}
+  .pd-chrome{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px clamp(20px,2.5vw,28px);border-bottom:1px solid var(--line)}
+  .pd-id{min-width:0}
+  .pd-id .t{font-size:14.5px;font-weight:600;color:var(--ink)}
+  .pd-id .u{font-family:var(--font-mono);font-size:12px;color:var(--ink-faint);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pd-body{display:grid;grid-template-columns:1.18fr 1fr}
+  .pd-pane{padding:clamp(20px,2.5vw,32px);min-width:0}
+  .pd-pane+.pd-pane{border-left:1px solid var(--line)}
+  .pd-cap{font-size:12.5px;font-weight:600;letter-spacing:.01em;color:var(--ink-faint)}
+
+  /* left pane — per-slide dwell heatmap */
+  .pd-slides{margin-top:18px;display:flex;flex-direction:column;gap:15px}
+  .pd-slide{display:grid;grid-template-columns:78px 1fr auto;align-items:center;gap:13px}
+  .pd-slide .nm{font-size:13.5px;color:var(--ink-soft);white-space:nowrap}
+  .pd-track{height:8px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden}
+  .pd-track>i{display:block;height:100%;border-radius:999px;background:var(--ink-faint);
+    transform-origin:left;transform:scaleX(var(--v,1))}
+  .pd-slide .dw{font-family:var(--font-mono);font-size:12px;color:var(--ink-faint);min-width:48px;text-align:right}
+  .pd-slide.hot .nm{color:var(--ink);font-weight:600}
+  .pd-slide.hot .pd-track>i{background:var(--brand)}
+  .pd-slide.hot .dw{color:var(--brand-ink)}
+  html.js .pdash .pd-track>i{transform:scaleX(0);transition:transform .9s var(--ease)}
+  html.js .pdash.in .pd-track>i{transform:scaleX(var(--v,1))}
+
+  /* right pane — summary + insight + follow-up */
+  .pd-stats{margin-top:18px;display:flex;gap:clamp(18px,3vw,32px)}
+  .pd-stat .n{font-family:var(--font-mono);font-size:clamp(1.45rem,1.2rem + .7vw,1.8rem);font-weight:600;letter-spacing:-0.02em;color:var(--ink);line-height:1.1}
+  .pd-stat .l{font-size:12px;color:var(--ink-faint);margin-top:4px}
+  .pd-insight{margin-top:20px;display:flex;align-items:flex-start;gap:11px;border:1px solid var(--brand-line);
+    background:var(--brand-soft);border-radius:11px;padding:12px 14px}
+  .pd-insight .ic{flex:none;color:var(--brand);margin-top:1px;display:inline-flex}
+  .pd-insight .ic svg{width:17px;height:17px;display:block}
+  .pd-insight b{font-size:13.5px;font-weight:600;color:var(--ink);display:block}
+  .pd-insight span{font-size:12.5px;color:var(--ink-soft);display:block;margin-top:2px}
+  .pd-followup{margin-top:14px;border:1px solid var(--line);background:var(--surface-2);border-radius:11px;padding:14px 15px}
+  .pd-followup .lbl{font-size:12px;font-weight:600;color:var(--ink-faint)}
+  .pd-followup p{font-size:13px;line-height:1.55;color:var(--ink);margin:9px 0 13px}
+  .pd-followup .btn{width:100%;justify-content:center}
+
+  @media (max-width:820px){
+    .pd-body{grid-template-columns:1fr}
+    .pd-pane+.pd-pane{border-left:0;border-top:1px solid var(--line)}
+  }
+
+  /* ---------- how it works (four steps, each showing the real product) ---------- */
+  .steps{margin-top:48px;display:flex;flex-direction:column;gap:clamp(20px,2.6vw,30px)}
+  .step{display:grid;grid-template-columns:minmax(0,0.82fr) minmax(0,1.18fr);
+    gap:clamp(26px,4vw,56px);align-items:center;min-width:0;
+    background:var(--surface);border:1px solid var(--line);border-radius:20px;
+    padding:clamp(22px,2.4vw,40px);
+    box-shadow:0 34px 80px -60px rgba(20,22,26,.5)}
+  .step-text{min-width:0}
+  .step-head{display:flex;align-items:center;gap:13px}
+  .step-num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);
+    font-size:15px;font-weight:600;box-shadow:0 10px 22px -10px var(--brand-glow)}
+  .step-head h3{font-size:clamp(1.3rem,1.1rem + .7vw,1.65rem);letter-spacing:-0.02em}
+  .step-desc{margin:14px 0 0;font-size:15px;line-height:1.6;color:var(--ink-soft);max-width:42ch}
+
+  /* shared mock frame */
+  .step-mock{border:1px solid var(--line);border-radius:14px;background:var(--surface-2);
+    padding:16px;overflow:hidden;box-shadow:0 20px 50px -40px rgba(20,22,26,.4)}
+
+  /* card 1 — composer */
+  .m-compose{display:flex;flex-direction:column;gap:12px}
+  .mc-brand{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;color:var(--ink)}
+  .mc-logo{flex:none;width:22px;height:22px;border-radius:6px;background:var(--brand);
+    display:flex;align-items:center;justify-content:center}
+  .mc-logo svg{width:14px;height:14px}
+  .mc-sub{margin:0;font-size:13px;color:var(--ink-soft)}
+  .mc-sub b{color:var(--brand-ink);font-weight:600}
+  .mc-input{border:1px solid var(--line);border-radius:10px;background:var(--surface);
+    padding:13px 14px;min-height:66px;font-size:13px;line-height:1.45;color:var(--ink-faint)}
+  .mc-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .mc-gen{border:0;border-radius:9px;background:var(--brand);color:#fff;font-weight:600;font-size:13px;
+    padding:10px 15px;font-family:inherit;white-space:nowrap}
+
+  /* card 2 — building */
+  .m-build{display:flex;flex-direction:column;gap:15px}
+  .mb-title{font-size:14px;font-weight:600;color:var(--ink)}
+  .mb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+  .mb-list li{display:flex;align-items:center;gap:11px;font-size:13.5px;color:var(--ink-soft)}
+  .mb-dot{flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);
+    display:inline-flex;align-items:center;justify-content:center}
+  .mb-list li.done{color:var(--ink)}
+  .mb-list li.done .mb-dot{background:#16a34a;border-color:#16a34a;color:#fff}
+  .mb-list li.done .mb-dot svg{width:11px;height:11px}
+  .mb-list li.active .mb-dot{border-color:var(--brand);border-right-color:transparent;
+    animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .mb-list li.active{color:var(--ink)}
+  .mb-list .lbl{flex:1}
+  .mb-thumbs{display:flex;gap:9px;margin-top:2px}
+  .mb-thumbs i{flex:1;height:58px;border-radius:7px;border:1px solid var(--line);background:var(--surface);
+    padding:8px;display:flex;flex-direction:column;gap:5px;box-shadow:0 8px 18px -12px rgba(20,22,26,.4)}
+  .mb-thumbs i::before,.mb-thumbs i::after{content:"";height:4px;border-radius:2px;
+    background:color-mix(in srgb,var(--ink) 12%,transparent)}
+  .mb-thumbs i::after{width:60%;background:var(--brand-soft)}
+
+  /* card 3 — review & edit (plain-language) */
+  .m-edit{display:flex;flex-direction:column;gap:14px}
+  .me-body{display:flex;gap:14px}
+  .me-rail{flex:none;display:flex;flex-direction:column;gap:7px}
+  .me-rail i{width:26px;height:19px;border-radius:4px;border:1px solid var(--line);background:var(--surface)}
+  .me-rail i.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+  .me-main{flex:1;min-width:0}
+  .me-h{font-size:14px;font-weight:600;color:var(--ink)}
+  .me-stat{display:flex;align-items:center;gap:14px;margin-top:12px}
+  .me-donut{flex:none;width:62px;height:62px;border-radius:50%;
+    background:conic-gradient(var(--brand) 0 72%, color-mix(in srgb,var(--brand) 15%,transparent) 72% 100%);
+    -webkit-mask:radial-gradient(farthest-side,transparent 56%,#000 58%);
+            mask:radial-gradient(farthest-side,transparent 56%,#000 58%)}
+  .me-big{font-family:var(--font-mono);font-size:24px;font-weight:600;letter-spacing:-0.02em;color:var(--ink)}
+  .me-cap{font-size:12px;color:var(--ink-faint);line-height:1.35;margin-top:3px}
+  .me-prompt{display:flex;align-items:center;gap:10px;border:1px solid var(--brand-line);
+    background:var(--brand-softer);border-radius:11px;padding:11px 13px}
+  .me-spark{flex:none;color:var(--brand);display:inline-flex}
+  .me-spark svg{width:16px;height:16px;display:block}
+  .me-prompt-txt{flex:1;min-width:0;font-size:13px;color:var(--ink-soft);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .me-send{flex:none;width:27px;height:27px;border-radius:7px;background:var(--brand);color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+
+  /* card 4 — share & track */
+  .m-track{display:flex;flex-direction:column;gap:14px}
+  .mt-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .mt-top>div{min-width:0}
+  .mt-k{font-size:14px;font-weight:600;color:var(--ink)}
+  .mt-name{font-size:12px;color:var(--ink-soft);margin-top:3px}
+  .mt-link{font-family:var(--font-mono);font-size:11.5px;color:var(--brand-ink);margin-top:3px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mt-copy{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+    border-radius:9px;background:var(--surface);color:var(--ink-soft);font-size:11.5px;font-weight:600;
+    padding:8px 11px;font-family:inherit;white-space:nowrap}
+  .mt-copy svg{width:13px;height:13px;flex:none}
+  .mt-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+  .mt-stat{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 11px}
+  .mt-stat .k{font-family:var(--font-mono);font-size:10px;letter-spacing:.02em;color:var(--ink-faint)}
+  .mt-stat .v{font-family:var(--font-mono);font-size:18px;font-weight:600;color:var(--ink);
+    margin-top:4px;white-space:nowrap}
+  .mt-stat .d{font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--brand-ink);margin-top:3px}
+  .mt-h{font-size:13px;font-weight:600;color:var(--ink);margin-top:2px}
+  .mt-rows{display:flex;flex-direction:column;gap:11px}
+  .mt-row{display:flex;align-items:center;gap:11px;font-size:12.5px}
+  .mt-row .rk{flex:none;width:9px;font-family:var(--font-mono);color:var(--ink-faint)}
+  .mt-row .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .mt-vw{flex:none;font-family:var(--font-mono);font-size:11px;color:var(--ink-faint)}
+  .mt-row .bar{flex:none;width:90px;height:6px;border-radius:3px;background:var(--brand-soft);overflow:hidden}
+  .mt-row .bar>i{display:block;height:100%;background:var(--brand);border-radius:3px}
+  .mt-row .pc{flex:none;width:32px;text-align:right;font-family:var(--font-mono);color:var(--ink-soft)}
+
+  /* ---------- examples (deck carousel — drop your own slide mocks in) ---------- */
+  .deck-carousel{margin-top:42px}
+  /* Swiper container breaks out of the container to full width so neighbours bleed to the screen edges */
+  .deck-swiper{width:100vw;margin-left:calc(50% - 50vw);padding:10px 0;overflow:hidden}
+  .deck-swiper .swiper-wrapper{align-items:stretch}
+  /* active slide = container content width; centred in the viewport, so it lines up with the copy */
+  .deck-slide{width:min(100vw - 64px, 1116px);height:auto;aspect-ratio:16/9;border-radius:18px;overflow:hidden;
+    background:var(--surface);border:1px solid var(--line);margin:0;
+    box-shadow:0 8px 22px -18px rgba(20,22,26,.25);
+    opacity:.5;transform:scale(.975);
+    transition:opacity .45s var(--ease),transform .45s var(--ease),box-shadow .45s var(--ease)}
+  .deck-slide.swiper-slide-active{opacity:1;transform:scale(1);box-shadow:0 20px 44px -36px rgba(20,22,26,.34)}
+  .deck-slide img{width:100%;height:100%;object-fit:contain;display:block;background:var(--surface)}
+
+  .deck-foot{display:flex;align-items:flex-end;justify-content:flex-end;gap:24px;margin-top:28px}
+  .deck-nav{display:flex;gap:10px;flex:none}
+  .deck-btn{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+    transition:border-color .15s var(--ease),background .15s var(--ease),transform .12s var(--ease)}
+  .deck-btn:hover{border-color:var(--ink-faint);background:var(--surface-2)}
+  .deck-btn:active{transform:translateY(1px)}
+  .deck-btn.swiper-button-disabled{opacity:.38;cursor:not-allowed}
+  .deck-btn svg{width:18px;height:18px}
+  /* Swiper pagination bullets restyled to the brand */
+  .deck-dots{display:flex;gap:7px;justify-content:center;margin-top:22px}
+  .deck-dots .swiper-pagination-bullet{width:7px;height:7px;border-radius:50%;margin:0!important;opacity:1;cursor:pointer;
+    background:color-mix(in srgb,var(--ink) 18%,transparent);transition:background .2s var(--ease),width .2s var(--ease)}
+  .deck-dots .swiper-pagination-bullet-active{background:var(--brand);width:20px;border-radius:4px}
+
+  .pill{font-family:var(--font-mono);font-size:11px;color:var(--brand-ink);background:var(--brand-soft);border:1px solid var(--brand-line);padding:5px 10px;border-radius:999px}
+  .pill.heat{color:var(--heat-2);background:color-mix(in srgb,var(--heat) 14%,transparent);border-color:color-mix(in srgb,var(--heat) 30%,transparent)}
+
+  /* ---------- cta ---------- */
+  .cta{position:relative;overflow:hidden;border-top:1px solid var(--line);background:var(--surface)}
+  .cta::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      linear-gradient(var(--bp-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bp-line) 1px, transparent 1px);
+    background-size:34px 34px, 34px 34px;
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000 30%);
+    mask-image:linear-gradient(180deg,transparent,#000 30%)}
+  .cta-inner{position:relative;text-align:center;max-width:720px;margin:0 auto}
+  .cta-actions{display:flex;justify-content:center;margin-top:32px}
+
+  /* ---------- footer ---------- */
+  footer{border-top:1px solid var(--line);background:var(--bg)}
+  .foot-row{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:30px 0;color:var(--ink-soft)}
+  .foot-links{display:flex;gap:26px;font-size:13.5px}
+  .foot-links a{text-decoration:none;transition:color .15s var(--ease)}
+  .foot-links a:hover{color:var(--ink)}
+
+  /* ---------- reveal motion ---------- */
+  html.js [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+  html.js [data-reveal].in{opacity:1;transform:none}
+  html.js [data-reveal][data-d="1"]{transition-delay:.08s}
+  html.js [data-reveal][data-d="2"]{transition-delay:.16s}
+  html.js [data-reveal][data-d="3"]{transition-delay:.24s}
+  html.js [data-reveal][data-d="4"]{transition-delay:.32s}
+
+  /* ---------- added motion: data-life, product-life ---------- */
+  /* hero badge: a highlight sweeps across the loop's four stages */
+  .badge .loopword{transition:color .45s var(--ease)}
+  .badge .loopword.on{color:var(--brand)}
+
+  /* step 2 build mock: slide thumbnails pop in as the deck is "designed" */
+  html.js .mb-thumbs i{opacity:0;transform:translateY(7px) scale(.95);
+    transition:opacity .45s var(--ease),transform .45s var(--ease)}
+  html.js .mb-thumbs i:nth-child(2){transition-delay:.1s}
+  html.js .mb-thumbs i:nth-child(3){transition-delay:.2s}
+  html.js .mb-thumbs i.show{opacity:1;transform:none}
+
+  /* step 4 track mock: top-slide bars fill on reveal (transform, not width) */
+  html.js .m-track .mt-row .bar>i{transform-origin:left;transform:scaleX(0);transition:transform .95s var(--ease)}
+  html.js .m-track .mt-row:nth-child(2) .bar>i{transition-delay:.1s}
+  html.js .m-track .mt-row:nth-child(3) .bar>i{transition-delay:.2s}
+  html.js .step.in .m-track .mt-row .bar>i{transform:scaleX(1)}
+
+  /* count-up numbers shouldn't reflow as digits change */
+  .pd-stat .n,.pd-slide .dw,.mt-stat .v{font-variant-numeric:tabular-nums}
+
+  /* skip layout+paint of off-screen sections so their background animations cost nothing while scrolled away */
+  .cv-auto{content-visibility:auto;contain-intrinsic-size:auto 760px}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:940px){
+    .hero-grid{grid-template-columns:1fr;gap:48px}
+    .nav-links{display:none}
+    .nav-row{grid-template-columns:auto 1fr}
+    .payoff{grid-template-columns:1fr;gap:36px}
+    .payoff-copy{max-width:none}
+  }
+  /* how-it-works steps: text + mock stack into one column */
+  @media (max-width:820px){
+    .step{grid-template-columns:1fr;gap:24px}
+    .step-desc{max-width:none}
+  }
+  @media (max-width:560px){
+    body{font-size:16px}
+    .wrap{padding:0 22px}
+    .nav-signin{display:none}
+    .mt-stats{grid-template-columns:1fr 1fr}
+    .deck-slide{width:min(100vw - 36px, 1116px)}
+    .deck-foot{flex-direction:column;align-items:flex-start;gap:18px}
+    .deck-nav{align-self:flex-end}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    html.js [data-reveal]{opacity:1!important;transform:none!important}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ NAV ============ -->
+<header class="nav" id="siteNav">
+  <div class="nav-row">
+    <a href="#top" class="brand" aria-label="Pitchloop home">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+        <rect width="26" height="26" rx="7" fill="var(--brand)"/>
+        <path d="M18.4 9.2A5.4 5.4 0 1 0 19.4 13" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M18.9 6.3v3.1h-3.1" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Pitchloop
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#why">Why Pitchloop</a>
+      <a href="#payoff">Insights</a>
+      <a href="#workflow">How it works</a>
+      <a href="#examples">Examples</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="https://app.pitchloop.app/login" class="nav-signin">Sign in</a>
+      <a href="https://app.pitchloop.app/signup" class="btn btn-primary btn-sm">Start free</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+      <div class="hero-fx" aria-hidden="true"></div>
+      <div class="wrap vhero">
+        <div class="badge" data-reveal><span class="dot"></span><span class="loopword">Create</span> → <span class="loopword">Share</span> → <span class="loopword">Track</span> → <span class="loopword">Improve</span></div>
+        <h1 data-reveal data-d="1">Turn raw input into decks that <span class="accent">close deals.</span></h1>
+        <p class="lede" data-reveal data-d="2">Drop in your notes, documents, and links. Pitchloop drafts a persuasive, on-message deck, tracks exactly who read it, and tells you how to follow up.</p>
+        <form class="composer" data-reveal data-d="3" onsubmit="return false" aria-label="Start a deck from your notes">
+          <textarea class="composer-input" rows="2" placeholder="Paste your notes, a brief, or a link. Pitchloop drafts the deck."></textarea>
+          <div class="composer-foot">
+            <button type="submit" class="btn btn-primary btn-lg">Generate deck <span class="arrow">→</span></button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  <!-- ============ WHY PITCHLOOP ============ -->
+  <section id="why" class="section bp cv-auto" style="background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+    <div class="wrap">
+      <div class="why">
+        <div class="why-copy" data-reveal>
+          <div class="eyebrow">Why Pitchloop</div>
+          <h2 class="kicker-head" style="margin-top:14px;max-width:30ch">Most AI tools stop at the first draft. Pitchloop keeps the whole pitch moving.</h2>
+          <p class="lede" style="margin-top:18px">From messy input to a tracked deck, from reader signals to the next follow-up. The work that wins the room happens after the slides are done.</p>
+        </div>
+        <div class="why-grid" data-reveal data-d="1">
+          <article class="why-item">
+            <div class="why-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg></div>
+            <b>Built around the pitch</b>
+            <p>Every slide is shaped by the deal stage and the audience, not a template.</p>
+          </article>
+          <article class="why-item">
+            <div class="why-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5 14.5 9.5"/><path d="M11 6.5 12.2 5.3a3.6 3.6 0 0 1 5.1 5.1L16 11.7"/><path d="M13 17.5 11.8 18.7a3.6 3.6 0 0 1-5.1-5.1L8 12.3"/></svg></div>
+            <b>One tracked link</b>
+            <p>Real signals (opens, dwell, re-reads) surface where attention actually lives.</p>
+          </article>
+          <article class="why-item">
+            <div class="why-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8 8 0 0 1-11.5 7.2L4 20.5l1.8-5.5A8 8 0 1 1 21 11.5z"/></svg></div>
+            <b>Behavior-based follow-up</b>
+            <p>Suggested next moves use the reader's behavior, not a guess.</p>
+          </article>
+          <article class="why-item">
+            <div class="why-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5a8.5 8.5 0 0 1 14-6.4L20 7.5"/><path d="M20 3v4.5h-4.5"/><path d="M21 12.5a8.5 8.5 0 0 1-14 6.4L4 16.5"/><path d="M4 21v-4.5h4.5"/></svg></div>
+            <b>A loop, not a tool</b>
+            <p>Every read improves the next version. The deck gets sharper over time.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PAYOFF (main benefit) ============ -->
+  <section id="payoff" class="section bp cv-auto">
+    <div class="wrap">
+      <div class="payoff">
+        <div class="payoff-copy" data-reveal>
+          <div class="eyebrow">After you hit send</div>
+          <h2 style="margin-top:14px;max-width:22ch">Most tools go quiet the moment you send. Pitchloop starts talking.</h2>
+          <p class="lede" style="margin-top:18px">A slide generator's job ends at the deck. Pitchloop keeps working after you share: it shows exactly how the pitch landed, slide by slide, and drafts the follow-up that moves it forward.</p>
+        </div>
+
+        <div class="pdash" data-reveal data-d="1" role="img" aria-label="Pitchloop engagement dashboard for the Series A Northwind deck: 7 opens, 4 minutes 12 seconds average time on the deck, longest dwell on the Traction slide, Pricing re-opened twice, with a suggested follow-up ready to send.">
+          <div class="pd-chrome" aria-hidden="true">
+            <div class="pd-id">
+              <div class="t">Series A · Northwind</div>
+              <div class="u">pitchloop.app/d/series-a-northwind</div>
+            </div>
+            <span class="pill heat"><span class="live" style="color:inherit"><i></i></span> Live</span>
+          </div>
+          <div class="pd-body" aria-hidden="true">
+            <div class="pd-pane">
+              <div class="pd-cap">Time on each slide</div>
+              <div class="pd-slides">
+                <div class="pd-slide"><span class="nm">Cover</span><span class="pd-track"><i style="--v:.18"></i></span><span class="dw" data-count="19" data-fmt="clock">0:19</span></div>
+                <div class="pd-slide"><span class="nm">Traction</span><span class="pd-track"><i style="--v:.95"></i></span><span class="dw" data-count="112" data-fmt="clock">1:52</span></div>
+                <div class="pd-slide"><span class="nm">Problem</span><span class="pd-track"><i style="--v:.36"></i></span><span class="dw" data-count="41" data-fmt="clock">0:41</span></div>
+                <div class="pd-slide hot"><span class="nm">Pricing</span><span class="pd-track"><i style="--v:.70"></i></span><span class="dw" data-count="78" data-fmt="clock">1:18</span></div>
+                <div class="pd-slide"><span class="nm">The ask</span><span class="pd-track"><i style="--v:.42"></i></span><span class="dw" data-count="47" data-fmt="clock">0:47</span></div>
+              </div>
+            </div>
+            <div class="pd-pane">
+              <div class="pd-cap">What the read told you</div>
+              <div class="pd-stats">
+                <div class="pd-stat"><div class="n" data-count="7">7</div><div class="l">Opens</div></div>
+                <div class="pd-stat"><div class="n" data-count="252" data-fmt="clock">4:12</div><div class="l">Avg. time on deck</div></div>
+              </div>
+              <div class="pd-insight">
+                <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5a8.5 8.5 0 0 1 14-6.4L20 7.5"/><path d="M20 3v4.5h-4.5"/><path d="M21 12.5a8.5 8.5 0 0 1-14 6.4L4 16.5"/><path d="M4 21v-4.5h4.5"/></svg></span>
+                <div><b>Re-opened “Pricing” twice</b><span>Likely the objection to address before you follow up.</span></div>
+              </div>
+              <div class="pd-followup">
+                <div class="lbl">Suggested follow-up</div>
+                <p>“Glad the traction slide landed, Jordan. Here's a one-pager on CAC payback to close the loop on pricing. Open to a call Thursday?”</p>
+                <button class="btn btn-primary btn-sm" type="button" tabindex="-1">Send follow-up</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOW IT WORKS (FOUR STAGE CARDS) ============ -->
+  <section id="workflow" class="section bp cv-auto" style="background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+    <div class="wrap">
+      <div data-reveal style="max-width:54ch">
+        <div class="eyebrow">How it works</div>
+        <h2 style="margin-top:14px">Four stages, one continuous loop</h2>
+        <p class="lede" style="margin-top:16px">From raw notes to a tracked deck and back again. Each stage feeds the next.</p>
+      </div>
+
+      <div class="steps">
+        <!-- Step 1 — Paste your notes -->
+        <article class="step" data-reveal data-d="1">
+          <div class="step-text">
+            <div class="step-head"><span class="step-num">1</span><h3>Paste your notes</h3></div>
+            <p class="step-desc">Drop in anything: notes, briefs, or links. Pitchloop reads the context and your goal.</p>
+          </div>
+          <div class="step-mock m-compose" aria-hidden="true">
+            <div class="mc-brand">
+              <span class="mc-logo"><svg viewBox="0 0 26 26" fill="none"><path d="M18.4 9.2A5.4 5.4 0 1 0 19.4 13" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M18.9 6.3v3.1h-3.1" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              Pitchloop AI
+            </div>
+            <p class="mc-sub">Go-to-market strategy for <b>Acme</b>.</p>
+            <div class="mc-input">Paste your notes, a brief, or a link…</div>
+            <div class="mc-row" style="justify-content:flex-end">
+              <button class="mc-gen" type="button">Generate deck →</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Step 2 — AI builds the deck -->
+        <article class="step" data-reveal data-d="2">
+          <div class="step-text">
+            <div class="step-head"><span class="step-num">2</span><h3>AI builds the deck</h3></div>
+            <p class="step-desc">Pitchloop structures the story, writes the content, and designs a professional deck.</p>
+          </div>
+          <div class="step-mock m-build" aria-hidden="true">
+            <div class="mb-title">Building your deck…</div>
+            <ul class="mb-list">
+              <li class="done"><span class="mb-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span><span class="lbl">Outlining narrative</span></li>
+              <li class="done"><span class="mb-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span><span class="lbl">Writing content</span></li>
+              <li class="active"><span class="mb-dot"></span><span class="lbl">Designing slides</span></li>
+              <li><span class="mb-dot"></span><span class="lbl">Finalizing deck</span></li>
+            </ul>
+            <div class="mb-thumbs"><i></i><i></i><i></i></div>
+          </div>
+        </article>
+
+        <!-- Step 3 — Review and refine -->
+        <article class="step" data-reveal data-d="3">
+          <div class="step-text">
+            <div class="step-head"><span class="step-num">3</span><h3>Review and refine</h3></div>
+            <p class="step-desc">Edit any slide in plain language, “make this more concise” or “add a CAC chart,” until the story is right.</p>
+          </div>
+          <div class="step-mock m-edit" aria-hidden="true">
+            <div class="me-body">
+              <div class="me-rail"><i></i><i class="on"></i><i></i></div>
+              <div class="me-main">
+                <div class="me-h">Market opportunity</div>
+                <div class="me-stat">
+                  <span class="me-donut"></span>
+                  <div><div class="me-big">$18B</div><div class="me-cap">Total addressable market by 2028</div></div>
+                </div>
+              </div>
+            </div>
+            <div class="me-prompt">
+              <span class="me-spark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4 1.6 4.4L18 10l-4.4 1.6L12 16l-1.6-4.4L6 10l4.4-1.6z"/><path d="m19 15 .5 1.5 1.5.5-1.5.5L19 19l-.5-1.5L17 17l1.5-.5z"/></svg></span>
+              <span class="me-prompt-txt">Make the market slide more concise</span>
+              <span class="me-send">→</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Step 4 — Share and track -->
+        <article class="step" data-reveal data-d="4">
+          <div class="step-text">
+            <div class="step-head"><span class="step-num">4</span><h3>Share and track</h3></div>
+            <p class="step-desc">Share a trackable link and watch real-time engagement, slide by slide.</p>
+          </div>
+          <div class="step-mock m-track" aria-hidden="true">
+            <div class="mt-top">
+              <div>
+                <div class="mt-k">Deck performance</div>
+                <div class="mt-name">Go-to-Market Strategy</div>
+                <div class="mt-link">pitchloop.com/s/acme-gtm</div>
+              </div>
+              <button class="mt-copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>Copy link</button>
+            </div>
+            <div class="mt-stats">
+              <div class="mt-stat"><div class="k">Views</div><div class="v" data-count="128">128</div><div class="d">↑24%</div></div>
+              <div class="mt-stat"><div class="k">Unique viewers</div><div class="v" data-count="42">42</div><div class="d">↑18%</div></div>
+              <div class="mt-stat"><div class="k">Avg. time</div><div class="v" data-count="332" data-fmt="ms">5m 32s</div><div class="d">↑31%</div></div>
+              <div class="mt-stat"><div class="k">Engagement</div><div class="v" data-count="78" data-suffix="%">78%</div><div class="d">↑20%</div></div>
+            </div>
+            <div class="mt-h">Top viewed slides</div>
+            <div class="mt-rows">
+              <div class="mt-row"><span class="rk">1</span><span class="nm">Market opportunity</span><span class="mt-vw">38 views</span><span class="bar"><i style="width:88%"></i></span><span class="pc">88%</span></div>
+              <div class="mt-row"><span class="rk">2</span><span class="nm">Our solution</span><span class="mt-vw">29 views</span><span class="bar"><i style="width:82%"></i></span><span class="pc">82%</span></div>
+              <div class="mt-row"><span class="rk">3</span><span class="nm">Go-to-market plan</span><span class="mt-vw">20 views</span><span class="bar"><i style="width:65%"></i></span><span class="pc">65%</span></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EXAMPLES ============ -->
+  <section id="examples" class="section bp">
+    <div class="wrap">
+      <div data-reveal style="max-width:52ch">
+        <div class="eyebrow">Examples</div>
+        <h2 style="margin-top:14px">See what Pitchloop can create</h2>
+        <p class="lede" style="margin-top:16px">The kind of decks teams build with Pitchloop, start to finish.</p>
+      </div>
+
+      <div class="deck-carousel" data-reveal data-d="1">
+        <div class="swiper deck-swiper" id="deckSwiper">
+          <div class="swiper-wrapper">
+            <figure class="swiper-slide deck-slide">
+              <img src="example-strategy-deck.png" alt="Strategy deck cover: turning fragmented business signals into clear decisions and faster execution." loading="lazy" decoding="async" width="1116" height="628">
+            </figure>
+            <figure class="swiper-slide deck-slide">
+              <img src="example-annual-report.png" alt="Annual report slide: 2026 at a glance, with net revenue retention, ARR, automations run, and revenue growth metrics." loading="lazy" decoding="async" width="1116" height="628">
+            </figure>
+            <figure class="swiper-slide deck-slide">
+              <img src="example-event-deck.png" alt="Event deck: Northline Summit overview with attendee count, session formats, and venue details." loading="lazy" decoding="async" width="1116" height="628">
+            </figure>
+          </div>
+        </div>
+        <div class="deck-foot">
+          <div class="deck-nav">
+            <button class="deck-btn deck-prev" type="button" aria-label="Previous example"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
+            <button class="deck-btn deck-next" type="button" aria-label="Next example"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <div class="deck-dots" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CTA ============ -->
+  <section id="cta" class="cta section">
+    <div class="wrap cta-inner">
+      <div class="eyebrow" data-reveal>Get started</div>
+      <h2 style="margin-top:14px;font-size:clamp(2.1rem,1.5rem + 3vw,3.4rem)" data-reveal data-d="1">Stop guessing. Start closing.</h2>
+      <p class="lede" style="margin:18px auto 0" data-reveal data-d="2">Turn your next pile of notes into a deck that moves the deal forward, then finally see what happens after you hit send.</p>
+      <div class="cta-actions" data-reveal data-d="2">
+        <a href="https://app.pitchloop.app/signup" class="btn btn-primary btn-lg">Create your first deck free <span class="arrow">→</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="wrap foot-row">
+    <a href="#top" class="brand" style="font-size:15px">
+      <svg width="22" height="22" viewBox="0 0 26 26" fill="none" aria-hidden="true"><rect width="26" height="26" rx="7" fill="var(--brand)"/><path d="M18.4 9.2A5.4 5.4 0 1 0 19.4 13" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M18.9 6.3v3.1h-3.1" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Pitchloop
+    </a>
+    <nav class="foot-links" aria-label="Footer">
+      <a href="#why">Why Pitchloop</a>
+      <a href="#payoff">Insights</a>
+      <a href="#workflow">How it works</a>
+      <a href="#examples">Examples</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+    </nav>
+    <div class="mono faint" style="font-size:12px">© 2026 Pitchloop</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---- reveal on scroll (enhances an already-visible default) ---- */
+  var revEls = [].slice.call(document.querySelectorAll('[data-reveal]'));
+  if (reduce || !('IntersectionObserver' in window)) {
+    revEls.forEach(function(el){ el.classList.add('in'); });
+  } else {
+    // Reveal anything already in (or near) the initial viewport right away,
+    // so above-the-fold content never flashes hidden before IO callbacks run.
+    var vh = window.innerHeight || 800;
+    revEls.forEach(function(el){
+      if (el.getBoundingClientRect().top < vh * 0.95) el.classList.add('in');
+    });
+    var io = new IntersectionObserver(function(ents){
+      ents.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold:0.14, rootMargin:'0px 0px -8% 0px' });
+    revEls.forEach(function(el){ if(!el.classList.contains('in')) io.observe(el); });
+    setTimeout(function(){ revEls.forEach(function(el){ el.classList.add('in'); }); }, 1500);
+  }
+
+  /* ---- nav: solidify the floating pill once the page scrolls ---- */
+  var nav = document.getElementById('siteNav');
+  if (nav){
+    var onScroll = function(){ nav.classList.toggle('scrolled', window.scrollY > 8); };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive:true });
+  }
+
+  /* ---- nav: highlight the section currently in view (scroll-spy) ---- */
+  var navLinks = [].slice.call(document.querySelectorAll('.nav-links a[href^="#"]'));
+  if (navLinks.length && 'IntersectionObserver' in window){
+    var linkFor = {};
+    var spyTargets = navLinks.map(function(a){
+      var sec = document.getElementById(a.getAttribute('href').slice(1));
+      if (sec) linkFor[sec.id] = a;
+      return sec;
+    }).filter(Boolean);
+    var setActive = function(id){
+      navLinks.forEach(function(a){ a.classList.remove('active'); });
+      if (linkFor[id]) linkFor[id].classList.add('active');
+    };
+    var spy = new IntersectionObserver(function(ents){
+      ents.forEach(function(e){ if (e.isIntersecting) setActive(e.target.id); });
+    }, { rootMargin:'-45% 0px -50% 0px', threshold:0 });
+    spyTargets.forEach(function(sec){ spy.observe(sec); });
+  }
+
+  /* ---- play a callback once, the first time an element scrolls into view ---- */
+  function onceInView(el, cb, ratio){
+    if (!el) return;
+    if (!('IntersectionObserver' in window)){ cb(); return; }
+    var o = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if (e.isIntersecting){ cb(); o.unobserve(e.target); } });
+    }, { threshold: ratio || 0.25 });
+    o.observe(el);
+  }
+
+  /* ---- count-up: engagement numbers animate from 0 when they reveal ---- */
+  function fmtCount(v, fmt, suffix){
+    v = Math.round(v);
+    if (fmt === 'clock'){ var m = Math.floor(v/60), s = v%60; return m + ':' + (s<10?'0':'') + s; }
+    if (fmt === 'ms'){ var mm = Math.floor(v/60), ss = v%60; return mm + 'm ' + (ss<10?'0':'') + ss + 's'; }
+    return v + (suffix || '');
+  }
+  var countEls = [].slice.call(document.querySelectorAll('[data-count]'));
+  countEls.forEach(function(el){
+    var target = parseFloat(el.getAttribute('data-count')) || 0;
+    var fmt = el.getAttribute('data-fmt');
+    var suffix = el.getAttribute('data-suffix') || '';
+    if (reduce){ el.textContent = fmtCount(target, fmt, suffix); return; }
+    onceInView(el, function(){
+      var dur = 1800, t0 = null;
+      el.textContent = fmtCount(0, fmt, suffix);
+      (function step(ts){
+        if (t0 === null) t0 = ts;
+        var p = Math.min((ts - t0) / dur, 1);
+        var eased = 1 - Math.pow(1 - p, 3); /* ease-out-cubic — gentle, even glide */
+        el.textContent = fmtCount(target * eased, fmt, suffix);
+        if (p < 1) requestAnimationFrame(step);
+        else el.textContent = fmtCount(target, fmt, suffix);
+      })(performance.now());
+    }, 0.45);
+  });
+
+  /* ---- hero badge: sweep a highlight across the four loop stages ---- */
+  var loopWords = [].slice.call(document.querySelectorAll('.badge .loopword'));
+  if (loopWords.length && !reduce){
+    var lw = 0;
+    loopWords[0].classList.add('on');
+    setInterval(function(){
+      loopWords[lw].classList.remove('on');
+      lw = (lw + 1) % loopWords.length;
+      loopWords[lw].classList.add('on');
+    }, 1500);
+  }
+
+  /* ---- hero composer: typewriter cycling through real example prompts ---- */
+  var ta = document.querySelector('.composer-input');
+  if (ta && !reduce){
+    var PROMPTS = [
+      "Paste your Series A narrative and last quarter's numbers…",
+      "Drop your notes from the Acme sales call…",
+      "Add a brief and a link, then set your goal…"
+    ];
+    var pi = 0, ci = 0, deleting = false, stopped = false;
+    function typeStep(){
+      if (stopped) return;
+      var full = PROMPTS[pi];
+      ci += deleting ? -1 : 1;
+      ta.setAttribute('placeholder', full.slice(0, ci) + '▍');
+      var delay = deleting ? 26 : 46;
+      if (!deleting && ci >= full.length){ deleting = true; delay = 1700; }
+      else if (deleting && ci <= 0){ deleting = false; pi = (pi + 1) % PROMPTS.length; delay = 320; }
+      setTimeout(typeStep, delay);
+    }
+    var stopTyping = function(){
+      if (stopped) return;
+      stopped = true;
+      ta.setAttribute('placeholder', 'Paste your notes, a brief, or a link. Pitchloop drafts the deck.');
+    };
+    ta.addEventListener('focus', stopTyping);
+    ta.addEventListener('input', stopTyping);
+    setTimeout(typeStep, 700);
+  }
+
+  /* ---- step 2: replay the "Building your deck" sequence when it reveals ---- */
+  var build = document.querySelector('.m-build');
+  if (build && !reduce){
+    var bItems = [].slice.call(build.querySelectorAll('.mb-list li'));
+    var bThumbs = [].slice.call(build.querySelectorAll('.mb-thumbs i'));
+    var checkSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg>';
+    var act = 0;
+    function bRender(){
+      bItems.forEach(function(li, i){
+        var dot = li.querySelector('.mb-dot');
+        li.classList.remove('done', 'active');
+        dot.innerHTML = '';
+        if (i < act){ li.classList.add('done'); dot.innerHTML = checkSVG; }
+        else if (i === act && act < bItems.length){ li.classList.add('active'); }
+      });
+      bThumbs.forEach(function(t){ t.classList.toggle('show', act >= 2); });
+    }
+    function bLoop(){
+      bRender();
+      if (act < bItems.length){ act++; setTimeout(bLoop, 1150); }
+      else { setTimeout(function(){ act = 0; bLoop(); }, 2600); }
+    }
+    onceInView(build, bLoop, 0.3);
+  }
+
+  /* ---- examples: Swiper deck carousel (centered, full-bleed neighbours) ---- */
+  function initDeck(){
+    var deckEl = document.getElementById('deckSwiper');
+    if (!deckEl || !window.Swiper) return;
+    new Swiper(deckEl, {
+      slidesPerView: 'auto',
+      centeredSlides: true,
+      spaceBetween: 28,
+      speed: 520,
+      grabCursor: true,
+      loop: true,                 // infinite — arrows and swipe never hit an end
+      keyboard: { enabled: true },
+      navigation: { nextEl: '.deck-next', prevEl: '.deck-prev' },
+      pagination: { el: '.deck-dots', clickable: true },
+      a11y: { enabled: true },
+      // auto-advance every 5s; honor reduced-motion by leaving it off
+      autoplay: reduce ? false : { delay: 5000, disableOnInteraction: false, pauseOnMouseEnter: true }
+    });
+  }
+  // the Swiper CDN script is deferred, so it's ready by DOMContentLoaded
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initDeck);
+  else initDeck();
+})();
+</script>
+</body>
+</html>
