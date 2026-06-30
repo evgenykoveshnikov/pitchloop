@@ -138,22 +138,15 @@
 
   /* ---------- hero ---------- */
   .hero{position:relative;overflow:hidden}
-  /* blueprint grid: GPU-cheap diagonal drift — transform on an oversized inner layer,
-     so the compositor handles it (no per-frame repaint). Mask stays on the static parent. */
+  /* blueprint grid: static brand texture, masked to fade out toward the fold. */
   .hero-fx{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;
     -webkit-mask-image:linear-gradient(180deg,#000,#000 72%,transparent);
     mask-image:linear-gradient(180deg,#000,#000 72%,transparent)}
-  .hero-fx::before{content:"";position:absolute;inset:-80px;
+  .hero-fx::before{content:"";position:absolute;inset:0;
     background-image:
       linear-gradient(var(--bp-line) 1px, transparent 1px),
       linear-gradient(90deg, var(--bp-line) 1px, transparent 1px);
-    background-size:34px 34px;
-    will-change:transform;
-    animation:gridDrift 28s linear infinite}
-  /* translates exactly whole tiles (34px x, 68px y) so the loop is seamless */
-  @keyframes gridDrift{
-    from{transform:translate3d(0,0,0)}
-    to{transform:translate3d(34px,68px,0)}}
+    background-size:34px 34px}
 
   /* reusable blueprint texture for sections (masked, faint) */
   .bp{position:relative}
@@ -448,16 +441,12 @@
 
   /* ---------- examples (deck carousel — drop your own slide mocks in) ---------- */
   .deck-carousel{margin-top:42px}
-  /* Swiper container breaks out of the container to full width so neighbours bleed to the screen edges */
-  .deck-swiper{width:100vw;margin-left:calc(50% - 50vw);padding:10px 0;overflow:hidden}
+  /* one slide at a time, sized to the content column; neighbours stay off-screen */
+  .deck-swiper{width:100%;padding:10px 0;overflow:hidden}
   .deck-swiper .swiper-wrapper{align-items:stretch}
-  /* active slide = container content width; centred in the viewport, so it lines up with the copy */
-  .deck-slide{width:min(100vw - 64px, 1116px);height:auto;aspect-ratio:16/9;border-radius:18px;overflow:hidden;
+  .deck-slide{width:100%;height:auto;aspect-ratio:16/9;border-radius:18px;overflow:hidden;
     background:var(--surface);border:1px solid var(--line);margin:0;
-    box-shadow:0 8px 22px -18px rgba(20,22,26,.25);
-    opacity:.5;transform:scale(.975);
-    transition:opacity .45s var(--ease),transform .45s var(--ease),box-shadow .45s var(--ease)}
-  .deck-slide.swiper-slide-active{opacity:1;transform:scale(1);box-shadow:0 20px 44px -36px rgba(20,22,26,.34)}
+    box-shadow:0 20px 44px -36px rgba(20,22,26,.34)}
   .deck-slide img{width:100%;height:100%;object-fit:contain;display:block;background:var(--surface)}
 
   .deck-foot{display:flex;align-items:flex-end;justify-content:flex-end;gap:24px;margin-top:28px}
@@ -474,6 +463,51 @@
   .deck-dots .swiper-pagination-bullet{width:7px;height:7px;border-radius:50%;margin:0!important;opacity:1;cursor:pointer;
     background:color-mix(in srgb,var(--ink) 18%,transparent);transition:background .2s var(--ease),width .2s var(--ease)}
   .deck-dots .swiper-pagination-bullet-active{background:var(--brand);width:20px;border-radius:4px}
+
+  /* ---------- pricing ---------- */
+  .pricing-grid{margin-top:42px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;align-items:stretch}
+  .price-card{position:relative;display:flex;flex-direction:column;background:var(--surface);
+    border:1px solid var(--line);border-radius:var(--radius);padding:30px 26px;
+    box-shadow:0 8px 22px -18px rgba(20,22,26,.25)}
+  .price-card--featured{border-color:var(--brand);box-shadow:0 24px 50px -30px var(--brand-glow);transform:translateY(-8px)}
+  .price-flag{position:absolute;top:-12px;left:50%;transform:translateX(-50%);white-space:nowrap;
+    font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;
+    color:#fff;background:var(--brand);padding:5px 12px;border-radius:999px;box-shadow:0 10px 22px -12px var(--brand-glow)}
+  .price-head{padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .price-name{font-size:1.18rem;font-weight:600;color:var(--ink);margin:0}
+  .price-tag{margin:12px 0 0;display:flex;align-items:baseline;gap:4px}
+  .price-amt{font-family:var(--font-sans);font-weight:700;font-size:clamp(2.2rem,1.8rem + 1.4vw,2.7rem);line-height:1;color:var(--ink);letter-spacing:-.02em}
+  .price-per{font-size:14px;color:var(--ink-faint)}
+  .price-note{margin:12px 0 0;font-size:14px;color:var(--ink-soft);line-height:1.5}
+  .price-feats{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-direction:column;gap:13px;flex:1 1 auto}
+  .price-feats li{display:flex;align-items:flex-start;gap:11px;font-size:14.5px;line-height:1.45;color:var(--ink-soft)}
+  .price-feats li b{color:var(--ink);font-weight:600}
+  .price-feats-muted{color:var(--ink-faint)}
+  .price-sub{display:block;margin-top:5px;font-size:12.5px;line-height:1.4;color:var(--ink-faint)}
+  .price-sub b{color:var(--ink-soft);font-weight:600}
+  .price-tick{flex:none;width:20px;height:20px;margin-top:1px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+    color:var(--brand);background:var(--brand-soft)}
+  .price-tick svg{width:12px;height:12px}
+  .price-cta{margin-top:26px;width:100%;justify-content:center}
+  .price-foot{margin-top:26px;text-align:center;font-size:12.5px}
+  @media (max-width:860px){
+    .pricing-grid{grid-template-columns:1fr;max-width:440px;margin-left:auto;margin-right:auto}
+    .price-card--featured{transform:none}
+  }
+
+  /* ---------- billing period switch ---------- */
+  .bill-row{display:flex;justify-content:center;margin-top:30px}
+  .bill-switch{display:inline-flex;gap:3px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px}
+  .bill-opt{appearance:none;border:0;background:transparent;cursor:pointer;font:inherit;font-size:14px;font-weight:600;
+    color:var(--ink-soft);padding:9px 18px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;
+    transition:color .25s var(--ease),background .25s var(--ease),box-shadow .25s var(--ease)}
+  .bill-opt:hover{color:var(--ink)}
+  .bill-opt:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .bill-opt.is-active{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px -3px rgba(20,22,26,.28)}
+  .bill-save{font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.02em;
+    color:var(--brand-ink);background:var(--brand-soft);padding:2px 7px;border-radius:999px;white-space:nowrap}
+  .price-bill{margin:7px 0 0;min-height:17px;font-family:var(--font-mono);font-size:12.5px;color:var(--ink-faint);line-height:1.3}
+  @media (prefers-reduced-motion: reduce){ .bill-opt{transition:none} }
 
   .pill{font-family:var(--font-mono);font-size:11px;color:var(--brand-ink);background:var(--brand-soft);border:1px solid var(--brand-line);padding:5px 10px;border-radius:999px}
   .pill.heat{color:var(--heat-2);background:color-mix(in srgb,var(--heat) 14%,transparent);border-color:color-mix(in srgb,var(--heat) 30%,transparent)}
@@ -547,7 +581,6 @@
     .wrap{padding:0 22px}
     .nav-signin{display:none}
     .mt-stats{grid-template-columns:1fr 1fr}
-    .deck-slide{width:min(100vw - 36px, 1116px)}
     .deck-foot{flex-direction:column;align-items:flex-start;gap:18px}
     .deck-nav{align-self:flex-end}
   }
@@ -577,6 +610,7 @@
       <a href="#payoff">Insights</a>
       <a href="#workflow">How it works</a>
       <a href="#examples">Examples</a>
+      <a href="#pricing">Pricing</a>
     </nav>
     <div class="nav-cta">
       <a href="https://app.pitchloop.app/login" class="nav-signin">Sign in</a>
@@ -827,6 +861,83 @@
     </div>
   </section>
 
+  <!-- ============ PRICING ============ -->
+  <section id="pricing" class="section bp cv-auto" style="background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+    <div class="wrap">
+      <div data-reveal style="max-width:52ch">
+        <div class="eyebrow">Pricing</div>
+        <h2 style="margin-top:14px">Start free. Pay as your pitches grow.</h2>
+        <p class="lede" style="margin-top:16px">Simple plans built around AI credits. One credit is one step of work — drafting, redesigning, or refining a slide.</p>
+      </div>
+
+      <div class="bill-row" data-reveal data-d="1">
+        <div class="bill-switch" role="radiogroup" aria-label="Billing period">
+          <button type="button" class="bill-opt is-active" role="radio" aria-checked="true" data-bill="monthly">Monthly</button>
+          <button type="button" class="bill-opt" role="radio" aria-checked="false" data-bill="yearly">Yearly <span class="bill-save">Save 17%</span></button>
+        </div>
+      </div>
+
+      <div class="pricing-grid" data-reveal data-d="1">
+        <!-- Free -->
+        <article class="price-card">
+          <div class="price-head">
+            <h3 class="price-name">Free</h3>
+            <p class="price-tag"><span class="price-amt">$0</span><span class="price-per">/forever</span></p>
+            <p class="price-bill" aria-hidden="true"></p>
+            <p class="price-note">For trying Pitchloop on your first deck.</p>
+          </div>
+          <ul class="price-feats">
+            <li><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span>Welcome credits for new accounts</li>
+            <li><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span>1 active deck</li>
+            <li><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span>Deck builder &amp; shareable link</li>
+            <li class="price-feats-muted"><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span>Pitchloop watermark</li>
+          </ul>
+          <a href="https://app.pitchloop.app/signup" class="btn btn-secondary price-cta">Start free</a>
+        </article>
+
+        <!-- Pro (featured) -->
+        <article class="price-card price-card--featured">
+          <span class="price-flag">Most popular</span>
+          <div class="price-head">
+            <h3 class="price-name">Pro</h3>
+            <p class="price-tag"><span class="price-amt" data-m="$29" data-y="$24">$29</span><span class="price-per">/mo</span></p>
+            <p class="price-bill" data-y="billed annually" aria-live="polite"></p>
+            <p class="price-note">For people pitching every week.</p>
+          </div>
+          <ul class="price-feats">
+            <li><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span><span><b>1,000 AI credits</b> / month<span class="price-sub"><b>Extra credits</b> auto-bill at $0.04 each once your monthly limit runs out.</span></span></li>
+            <li><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span>Unlimited decks</li>
+            <li><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span>Slide-by-slide engagement tracking</li>
+            <li><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span>Smart follow-up suggestions</li>
+            <li><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span>Export to PDF &amp; PPTX</li>
+            <li><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span>No watermark</li>
+          </ul>
+          <a href="https://app.pitchloop.app/signup" class="btn btn-primary price-cta">Get Pro</a>
+        </article>
+
+        <!-- Business -->
+        <article class="price-card">
+          <div class="price-head">
+            <h3 class="price-name">Business</h3>
+            <p class="price-tag"><span class="price-amt" data-m="$59" data-y="$49">$59</span><span class="price-per">/mo</span></p>
+            <p class="price-bill" data-y="billed annually" aria-live="polite"></p>
+            <p class="price-note">For people pitching every day.</p>
+          </div>
+          <ul class="price-feats">
+            <li><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span><span><b>2,500 AI credits</b> / month<span class="price-sub"><b>Extra credits</b> auto-bill at $0.04 each once your monthly limit runs out.</span></span></li>
+            <li><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span>Everything in Pro</li>
+            <li><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span>Advanced analytics &amp; exports</li>
+            <li><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span><b>Brand kit</b> (logo, colors &amp; fonts)</li>
+            <li><span class="price-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-11"/></svg></span>Priority support</li>
+          </ul>
+          <a href="https://app.pitchloop.app/signup" class="btn btn-secondary price-cta">Get Business</a>
+        </article>
+      </div>
+
+      <p class="price-foot mono faint" data-reveal data-d="2">Credits refresh every month. Unused credits don't roll over. Cancel anytime.</p>
+    </div>
+  </section>
+
   <!-- ============ CTA ============ -->
   <section id="cta" class="cta section">
     <div class="wrap cta-inner">
@@ -862,6 +973,17 @@
 <script>
 (function(){
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---- start at the top on reload; don't restore the previous scroll position ---- */
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.addEventListener('load', function(){
+    // honor an explicit in-page anchor (#pricing etc); otherwise pin to the top
+    if (location.hash && document.getElementById(location.hash.slice(1))){
+      document.getElementById(location.hash.slice(1)).scrollIntoView();
+    } else {
+      window.scrollTo(0, 0);
+    }
+  });
 
   /* ---- reveal on scroll (enhances an already-visible default) ---- */
   var revEls = [].slice.call(document.querySelectorAll('[data-reveal]'));
@@ -1011,13 +1133,39 @@
     onceInView(build, bLoop, 0.3);
   }
 
-  /* ---- examples: Swiper deck carousel (centered, full-bleed neighbours) ---- */
+  /* ---- pricing: monthly / yearly billing switch ---- */
+  var billSwitch = document.querySelector('.bill-switch');
+  if (billSwitch){
+    var billOpts = [].slice.call(billSwitch.querySelectorAll('.bill-opt'));
+    var billAmts = [].slice.call(document.querySelectorAll('.price-amt[data-y]'));
+    var billNotes = [].slice.call(document.querySelectorAll('.price-bill'));
+    function setBilling(mode){
+      var yearly = mode === 'yearly';
+      billOpts.forEach(function(o){
+        var on = o.getAttribute('data-bill') === mode;
+        o.classList.toggle('is-active', on);
+        o.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+      billAmts.forEach(function(a){
+        a.textContent = a.getAttribute(yearly ? 'data-y' : 'data-m');
+      });
+      billNotes.forEach(function(n){
+        n.textContent = yearly ? (n.getAttribute('data-y') || '') : '';
+      });
+    }
+    billOpts.forEach(function(o){
+      o.addEventListener('click', function(){ setBilling(o.getAttribute('data-bill')); });
+    });
+    setBilling('monthly');
+  }
+
+  /* ---- examples: Swiper deck carousel (one slide at a time) ---- */
   function initDeck(){
     var deckEl = document.getElementById('deckSwiper');
     if (!deckEl || !window.Swiper) return;
     new Swiper(deckEl, {
-      slidesPerView: 'auto',
-      centeredSlides: true,
+      slidesPerView: 1,
+      centeredSlides: false,
       spaceBetween: 28,
       speed: 520,
       grabCursor: true,
@@ -1026,8 +1174,8 @@
       navigation: { nextEl: '.deck-next', prevEl: '.deck-prev' },
       pagination: { el: '.deck-dots', clickable: true },
       a11y: { enabled: true },
-      // auto-advance every 5s; honor reduced-motion by leaving it off
-      autoplay: reduce ? false : { delay: 5000, disableOnInteraction: false, pauseOnMouseEnter: true }
+      // auto-advance every 4s; honor reduced-motion by leaving it off
+      autoplay: reduce ? false : { delay: 4000, disableOnInteraction: false, pauseOnMouseEnter: true }
     });
   }
   // the Swiper CDN script is deferred, so it's ready by DOMContentLoaded
